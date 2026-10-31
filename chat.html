@@ -191,9 +191,30 @@
     color:var(--ivory); padding:13px 22px; border-radius:99px; font-size:0.86rem; opacity:0; transition:all .3s; z-index:200; pointer-events:none;
   }
   .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  /* ---------- WhatsApp intake additions ---------- */
+  .intake-row input[type=text],.intake-row input[type=tel],.intake-row input[type=email]{width:100%;}
+  .intake-row select{width:100%; padding:12px 14px; border-radius:10px; border:1.5px solid rgba(196,0,87,0.2); font-size:0.95rem; background:#fff; font-family:inherit; color:inherit;}
+  .intake-row .hint{font-size:0.76rem; color:var(--ink-soft); margin-top:4px; line-height:1.45;}
+  .intake-row .req{color:var(--rose-deep);}
+  .emergency{background:#FFF3F8; border:1px solid rgba(196,0,87,0.25); border-radius:12px; padding:12px 14px; font-size:0.84rem; color:#582D76; line-height:1.55;}
+  .emergency.serious{background:#FFE0F0; border-color:var(--rose-deep); color:var(--ink);}
+  .consent-row{display:flex; gap:10px; align-items:flex-start; font-size:0.84rem; color:var(--ink-soft); line-height:1.55; cursor:pointer;}
+  .consent-row input{width:18px; height:18px; margin-top:2px; flex-shrink:0;}
+  .starter-send:disabled{opacity:.6; cursor:default;}
+  .handoff{display:none; text-align:center; background:#fff; border-radius:6px 6px 22px 22px; border-top:3px solid var(--gold-line); padding:32px 26px;}
+  .handoff.active{display:block;}
+  .handoff h2{font-size:1.25rem; margin-bottom:10px;}
+  .handoff p{color:var(--ink-soft); font-size:0.92rem; line-height:1.6; margin-bottom:16px;}
+  .ref-box{font-family:'IBM Plex Mono',monospace; font-size:1.4rem; letter-spacing:0.08em; font-weight:700; background:var(--ivory-deep); color:var(--rose-deep); border-radius:12px; padding:14px; margin-bottom:16px;}
+  .wa-btn{display:block; width:100%; background:#128C4A; color:#fff; padding:15px; border-radius:12px; font-weight:700; font-size:1rem; text-decoration:none; margin-bottom:14px;}
+  .wa-btn:hover{background:#0E7A40;}
+  .manual{font-size:0.82rem; color:var(--ink-soft); text-align:left; background:var(--ivory-deep); border-radius:12px; padding:12px 14px; line-height:1.6; word-break:break-word;}
+  .manual b{color:var(--ink);}
 </style>
 </head>
 <body>
+
 
 <div class="topbar">
   <div class="topbar-brand">
@@ -207,39 +228,38 @@
 
 <main>
 
-  <!-- ===== LANDING ===== -->
-  <div id="landing" class="landing">
-    <h1>Open Up Here</h1>
-    <p>Whatever you're carrying, you don't have to carry it silently. Say as much or as little as you want — there's no form to fill in.</p>
-    <div class="choice-grid">
-      <div class="choice-card">
-        <h3>Start a new conversation</h3>
-        <p>You'll get a private code to come back to this exact conversation later.</p>
-        <button class="go-btn" onclick="showStarter()">Begin →</button>
-      </div>
-      <div class="choice-card">
-        <h3>Continue a conversation</h3>
-        <p>Already have a code? Enter it to pick up where you left off.</p>
-        <div class="resume-input-row">
-          <input type="text" id="resumeCodeInput" placeholder="e.g. K7M9P2QRXT" maxlength="10" onkeydown="if(event.key==='Enter')resumeConversation()">
-          <button class="go-btn" onclick="resumeConversation()">Go</button>
-        </div>
-      </div>
-    </div>
-    <div class="privacy-note">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="flex-shrink:0; margin-top:1px;"><path d="M12 21s-7-4.5-9.5-9C.5 8 2 4 6 4c2.2 0 3.8 1.3 4.5 2.4L12 8l1.5-1.6C14.2 5.3 15.8 4 18 4c4 0 5.5 4 3.5 8-2.5 4.5-9.5 9-9.5 9Z" stroke="#582D76" stroke-width="1.6" stroke-linejoin="round"/></svg>
-      <div>You never need to create an account or give your name. Only the volunteer or counsellor assigned to you can see what you write.</div>
-    </div>
-  </div>
-
-  <!-- ===== NEW CONVERSATION STARTER ===== -->
-  <div id="starter" class="starter">
-    <a class="back-link" href="#" onclick="showLanding();return false;">← Back</a>
-    <h2>What's this about?</h2>
-    <p class="sub">Just pick whatever fits closest — everything else, a volunteer will ask you naturally once you're talking.</p>
+  <!-- ===== INTAKE ===== -->
+  <div id="starter" class="starter active">
+    <h2>Open Up Here</h2>
+    <p class="sub">Tell us a little about what you are going through. A volunteer from She Rises will then talk with you on WhatsApp.</p>
     <div class="intake-form">
       <div class="intake-row">
-        <label>Problem <span style="font-weight:400; color:var(--ink-soft);">(tap all that fit)</span></label>
+        <label for="fName">Full name <span class="req">*</span></label>
+        <input type="text" id="fName" maxlength="80" autocomplete="name">
+      </div>
+      <div class="intake-row">
+        <label for="fIts">ITS number <span class="req">*</span></label>
+        <input type="text" id="fIts" maxlength="8" inputmode="numeric" placeholder="8 digits">
+      </div>
+      <div class="intake-row">
+        <label for="fPhone">Contact (WhatsApp) number <span class="req">*</span></label>
+        <input type="tel" id="fPhone" maxlength="20" autocomplete="tel" inputmode="tel" placeholder="e.g. 98765 43210 or +44 7123 456789">
+        <div class="hint">The number you will message us from. Indian numbers need no country code; for any other country, start with + and the country code.</div>
+      </div>
+      <div class="intake-row">
+        <label for="fEmail">Email <span class="req">*</span></label>
+        <input type="email" id="fEmail" maxlength="120" autocomplete="email" inputmode="email">
+      </div>
+      <div class="intake-row">
+        <label for="fMarital">Marital status <span class="req">*</span></label>
+        <select id="fMarital"><option value="">Choose…</option><option>Single</option><option>Married</option><option>Divorced</option><option>Separated</option><option>Widowed</option></select>
+      </div>
+      <div class="intake-row">
+        <label for="fLocation">Place (city / area) <span class="req">*</span></label>
+        <input type="text" id="fLocation" maxlength="120" autocomplete="address-level2">
+      </div>
+      <div class="intake-row">
+        <label>Problems <span class="req">*</span> <span style="font-weight:400; color:var(--ink-soft);">(tap all that fit)</span></label>
         <div class="problem-dropdown" id="problemDropdown">
           <div class="problem-dropdown-box" onclick="toggleProblemDropdown(event)">
             <div class="problem-dropdown-chips" id="problemChips"><span class="problem-placeholder">Choose the closest fit</span></div>
@@ -262,46 +282,27 @@
         </div>
         <input type="text" id="intakeProblemOther" placeholder="Please specify…" style="display:none; margin-top:10px;">
       </div>
+      <div id="emergencyBox" class="emergency">If you or someone else is in immediate danger, please call your local emergency number first (India: <b>112</b>; UK: <b>999</b>).</div>
+      <label class="consent-row"><input type="checkbox" id="fConsent">
+        <span>I agree that She Rises may save these details and share them with the volunteer (and, if needed, a counsellor) who helps me, and that our conversation will continue on WhatsApp, where my number will be visible to them.</span></label>
     </div>
-    <button class="starter-send" onclick="startConversation()">Start conversation</button>
+    <button class="starter-send" id="startBtn" onclick="startCase()">Continue</button>
   </div>
 
-  <!-- ===== ACCESS CODE REVEAL ===== -->
-  <div id="codeReveal" class="code-reveal">
-    <h2>Your conversation has started</h2>
-    <p>Save this code somewhere private — it's the only way to come back to this exact conversation.</p>
-    <div class="code-box-row">
-      <div class="code-box" id="codeBoxText">——————</div>
-      <button type="button" class="code-copy-btn" onclick="copyAccessCode()" id="copyCodeBtn" title="Copy code">Copy</button>
-    </div>
-    <div class="code-warning">If you're on a shared or family device, don't save this in a way others could find — write it somewhere private, or simply remember it.</div>
-    <div class="code-link-section">
-      <button type="button" class="code-link-toggle" onclick="toggleLinkOption()" id="linkToggleBtn">Prefer a link instead of typing the code? →</button>
-      <div id="codeLinkBox" style="display:none;">
-        <p class="code-link-note">Tapping this link brings you straight back to this conversation — only save it if it's safe to keep on this device. A link is easier to find later than a code, on this device or in your messages, so only choose this if that's okay.</p>
-        <div class="code-box-row">
-          <div class="code-box" id="codeLinkText" style="font-size:0.75rem; word-break:break-all; line-height:1.4;">——</div>
-          <button type="button" class="code-copy-btn" onclick="copyAccessLink()" id="copyLinkBtn" title="Copy link">Copy</button>
-        </div>
-      </div>
-    </div>
-    <button class="code-continue" onclick="enterChatView()">Continue to conversation →</button>
+  <!-- ===== HAND-OFF TO WHATSAPP ===== -->
+  <div id="handoff" class="handoff">
+    <h2>You're all set</h2>
+    <p id="handoffWho">A volunteer is ready to talk with you.</p>
+    <div class="ref-box" id="refBox">SR-0000</div>
+    <a class="wa-btn" id="waBtn" href="#" target="_blank" rel="noopener">Continue on WhatsApp</a>
+    <div class="manual">Button not working? Open WhatsApp, message <b id="manNum"></b> and send:<br><b id="manText"></b></div>
   </div>
 
-  <!-- ===== CHAT VIEW ===== -->
-  <div id="chatView" class="chat-view">
-    <div class="chat-card">
-      <div class="chat-status" id="chatStatus">Loading…</div>
-      <div class="chat-messages" id="chatMessages"></div>
-      <div class="typing-indicator" id="typingIndicator"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span> typing…</div>
-      <div class="chat-input-row" id="chatInputRow">
-        <textarea id="chatInput" placeholder="Type a message…" rows="1" oninput="pingSeekerTyping()" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); sendChatMessage();}"></textarea>
-        <button type="button" class="chat-mic-btn" id="micBtn" onclick="toggleRecording()" title="Record a voice message">🎤</button>
-        <button class="chat-send-btn" id="chatSendBtn" onclick="sendChatMessage()">Send</button>
-      </div>
-      <div class="chat-ended-note" id="chatEndedNote">This conversation has ended. If you need to talk again, please start a new one.</div>
-      <div id="recordingIndicator" class="recording-indicator"><span id="recordingIndicatorText">● Recording… 0:00</span> <button type="button" id="recordingIndicatorBtn" onclick="cancelRecording()">Cancel</button></div>
-    </div>
+  <!-- ===== NO ONE AVAILABLE ===== -->
+  <div id="nobody" class="handoff">
+    <h2>We couldn't connect you just now</h2>
+    <p>No volunteer is available at this moment. Nothing has been saved. Please try again in a little while. If you are in danger, call your local emergency number (India: 112; UK: 999).</p>
+    <button class="starter-send" onclick="location.reload()">Try again</button>
   </div>
 
 </main>
@@ -311,32 +312,21 @@
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
-  // ================= QUICK EXIT =================
-  // location.replace (not a normal navigation) doesn't leave this page in
-  // browser history — so hitting Back afterward can't bring anyone back to
-  // this chat. Escape is bound as a second, faster way out for anyone who
-  // needs to leave the instant a key is pressed rather than aiming a click.
+  // Quick exit: location.replace leaves no history entry, so Back can't return here.
   function quickExit(e){
     if(e) e.preventDefault();
     window.location.replace('https://www.google.com');
   }
-  document.addEventListener('keydown', function(e){
-    if(e.key === 'Escape') quickExit();
-  });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') quickExit(); });
 
-  const SUPABASE_URL = window.SUPABASE_URL;
-  const SUPABASE_ANON_KEY = window.SUPABASE_ANON_KEY;
-  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+  const SERIOUS = ['Suicidal Thoughts', 'Abuse or Safety Concerns'];
 
-  let currentAccessCode = null;
-
-  function showLanding(){
-    document.getElementById('landing').style.display = 'block';
-    document.getElementById('starter').classList.remove('active');
-  }
-  function showStarter(){
-    document.getElementById('landing').style.display = 'none';
-    document.getElementById('starter').classList.add('active');
+  function showToast(msg){
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'), 2800);
   }
 
   function toggleProblemDropdown(e){
@@ -349,497 +339,93 @@
   });
   function updateProblemChips(){
     const checked = Array.from(document.querySelectorAll('#problemPanel input[type=checkbox]:checked'));
-    const chipsBox = document.getElementById('problemChips');
-    chipsBox.innerHTML = checked.length
+    document.getElementById('problemChips').innerHTML = checked.length
       ? checked.map(c => `<span class="problem-chip">${c.value === 'Other' ? 'Other (Please Specify)' : c.value}</span>`).join('')
       : '<span class="problem-placeholder">Choose the closest fit</span>';
-    const otherChecked = checked.some(c => c.value === 'Other');
-    document.getElementById('intakeProblemOther').style.display = otherChecked ? 'block' : 'none';
+    document.getElementById('intakeProblemOther').style.display = checked.some(c => c.value === 'Other') ? 'block' : 'none';
+    const serious = checked.some(c => SERIOUS.includes(c.value));
+    const box = document.getElementById('emergencyBox');
+    box.classList.toggle('serious', serious);
+    box.innerHTML = serious
+      ? 'Your safety matters most. If you are in danger right now, please call your local emergency number first (India: <b>112</b>; UK: <b>999</b>). Your volunteer will also be told this is urgent.'
+      : 'If you or someone else is in immediate danger, please call your local emergency number first (India: <b>112</b>; UK: <b>999</b>).';
   }
 
-  let startConversationInFlight = false;
-  async function startConversation(){
-    if(startConversationInFlight) return; // already submitting — ignore extra taps
+  // 10 digits -> India (+91). "+" or "00" prefix -> international (8-15 digits). Otherwise null.
+  function normalisePhone(raw){
+    let s = String(raw || '').trim();
+    const intl = s.startsWith('+') || s.startsWith('00');
+    let d = s.replace(/\D/g, '');
+    if(s.startsWith('00')) d = d.slice(2);
+    if(intl) return (d.length >= 8 && d.length <= 15) ? '+' + d : null;
+    if(d.length === 10) return '+91' + d;
+    if(d.length === 12 && d.startsWith('91')) return '+' + d;
+    if(d.length === 11 && d.startsWith('0')) return '+91' + d.slice(1);
+    return null;
+  }
+
+  let inFlight = false;
+  async function startCase(){
+    if(inFlight) return;
+    const name = document.getElementById('fName').value.trim();
+    const phone = normalisePhone(document.getElementById('fPhone').value);
     const otherText = document.getElementById('intakeProblemOther').value.trim();
-    const problem = Array.from(document.querySelectorAll('#problemPanel input[type=checkbox]:checked')).map(c=>{
+    const problem = Array.from(document.querySelectorAll('#problemPanel input[type=checkbox]:checked')).map(c => {
       if(c.value === 'Other') return otherText ? `Other: ${otherText}` : 'Other';
       return c.value;
     }).join(', ');
+    const its = document.getElementById('fIts').value.trim();
+    const email = document.getElementById('fEmail').value.trim();
+    const marital = document.getElementById('fMarital').value;
+    const place = document.getElementById('fLocation').value.trim();
+    if(!name){ showToast('Please enter your name'); return; }
+    if(!/^\d{8}$/.test(its)){ showToast('Please enter your 8-digit ITS number'); return; }
+    if(!phone){ showToast('Please enter a valid WhatsApp number (with + and country code if outside India)'); return; }
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ showToast('Please enter a valid email'); return; }
+    if(!marital){ showToast('Please choose your marital status'); return; }
+    if(!place){ showToast('Please enter your place'); return; }
     if(!problem){ showToast('Please choose what this is about'); return; }
-    const btn = document.querySelector('.starter-send');
-    startConversationInFlight = true;
-    if(btn){ btn.disabled = true; btn.textContent = 'Starting…'; }
+    if(!document.getElementById('fConsent').checked){ showToast('Please tick the consent box to continue'); return; }
+
+    const btn = document.getElementById('startBtn');
+    inFlight = true; btn.disabled = true; btn.textContent = 'Connecting…';
     try{
-      const { data, error } = await sb.rpc('start_conversation', { p_problem_category: problem });
+      const { data, error } = await sb.rpc('start_whatsapp_case', {
+        p_name: name,
+        p_its_number: its,
+        p_phone: phone,
+        p_email: email,
+        p_marital_status: marital,
+        p_location: place,
+        p_problem_category: problem,
+        p_consent: true
+      });
       if(error) throw error;
-      const row = data[0];
-      currentAccessCode = row.out_access_code;
-      document.getElementById('codeBoxText').textContent = currentAccessCode;
-      document.getElementById('codeLinkText').textContent = buildResumeLink(currentAccessCode);
+      const row = Array.isArray(data) ? data[0] : data;
       document.getElementById('starter').classList.remove('active');
-      document.getElementById('codeReveal').classList.add('active');
+      if(!row || !row.out_wa_number){
+        document.getElementById('nobody').classList.add('active');
+        return;
+      }
+      showHandoff(row, name);
     }catch(e){
       console.error(e);
       showToast('Something went wrong — please try again');
-    }finally{
-      startConversationInFlight = false;
-      if(btn){ btn.disabled = false; btn.textContent = 'Start conversation'; }
+      inFlight = false; btn.disabled = false; btn.textContent = 'Continue';
     }
   }
 
-  async function resumeConversation(){
-    const code = document.getElementById('resumeCodeInput').value.trim().toUpperCase();
-    if(!code){ showToast('Please enter your code'); return; }
-    currentAccessCode = code;
-    await loadAndEnterChat();
+  function showHandoff(row, name){
+    const digits = String(row.out_wa_number).replace(/\D/g, '');
+    const text = `Assalamu alaikum, my name is ${name}. My case reference is ${row.out_case_ref}.`;
+    document.getElementById('refBox').textContent = row.out_case_ref;
+    document.getElementById('handoffWho').textContent =
+      `You'll be talking with ${row.out_volunteer_first_name || 'a volunteer'} from She Rises. Tap the button below to open WhatsApp, then press send.`;
+    document.getElementById('waBtn').href = 'https://wa.me/' + digits + '?text=' + encodeURIComponent(text);
+    document.getElementById('manNum').textContent = '+' + digits;
+    document.getElementById('manText').textContent = text;
+    document.getElementById('handoff').classList.add('active');
   }
-
-  async function copyAccessCode(){
-    if(!currentAccessCode) return;
-    const btn = document.getElementById('copyCodeBtn');
-    try{
-      if(navigator.clipboard && window.isSecureContext){
-        await navigator.clipboard.writeText(currentAccessCode);
-      } else {
-        // Fallback for contexts where the modern Clipboard API isn't available
-        const temp = document.createElement('textarea');
-        temp.value = currentAccessCode;
-        temp.style.position = 'fixed';
-        temp.style.opacity = '0';
-        document.body.appendChild(temp);
-        temp.focus();
-        temp.select();
-        document.execCommand('copy');
-        document.body.removeChild(temp);
-      }
-      btn.textContent = 'Copied!';
-      btn.classList.add('copied');
-      setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1800);
-    }catch(e){
-      console.error('Could not copy code', e);
-      showToast('Could not copy — please select and copy manually');
-    }
-  }
-
-  // ================= OPTIONAL RESUME LINK =================
-  // Opt-in alternative to the access code — off by default (she has to tap
-  // "prefer a link" to even see it), because a clickable link is more
-  // discoverable than a bare code sitting in Notes: it shows up in browser
-  // history and address-bar autocomplete under this site's real name, and
-  // any link-preview unfurl (WhatsApp, email) can cache it too. The code
-  // itself is unchanged and still the primary, safer path.
-  function buildResumeLink(code){
-    return location.origin + location.pathname + '#r=' + code;
-  }
-
-  function toggleLinkOption(){
-    const box = document.getElementById('codeLinkBox');
-    const btn = document.getElementById('linkToggleBtn');
-    const showing = box.style.display !== 'none';
-    box.style.display = showing ? 'none' : 'block';
-    btn.textContent = showing ? 'Prefer a link instead of typing the code? →' : 'Hide the link';
-  }
-
-  async function copyAccessLink(){
-    const link = document.getElementById('codeLinkText').textContent;
-    if(!link || link === '——') return;
-    const btn = document.getElementById('copyLinkBtn');
-    try{
-      if(navigator.clipboard && window.isSecureContext){
-        await navigator.clipboard.writeText(link);
-      } else {
-        const temp = document.createElement('textarea');
-        temp.value = link;
-        temp.style.position = 'fixed';
-        temp.style.opacity = '0';
-        document.body.appendChild(temp);
-        temp.focus();
-        temp.select();
-        document.execCommand('copy');
-        document.body.removeChild(temp);
-      }
-      btn.textContent = 'Copied!';
-      btn.classList.add('copied');
-      setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1800);
-    }catch(e){
-      console.error('Could not copy link', e);
-      showToast('Could not copy — please select and copy manually');
-    }
-  }
-
-  function enterChatView(){
-    loadAndEnterChat();
-  }
-
-  async function loadAndEnterChat(){
-    try{
-      const { data, error } = await sb.rpc('get_conversation', { p_access_code: currentAccessCode });
-      if(error) throw error;
-      if(!data || !data.length){ showToast('Code not found — please check and try again'); return; }
-
-      document.getElementById('landing').style.display = 'none';
-      document.getElementById('starter').classList.remove('active');
-      document.getElementById('codeReveal').classList.remove('active');
-      document.getElementById('chatView').classList.add('active');
-
-      renderConversation(data);
-      subscribeToNewMessages();
-    }catch(e){
-      console.error(e);
-      showToast('Could not load conversation — please try again');
-    }
-  }
-
-  let lastRenderSignature = '';
-
-  function renderConversation(rows){
-    const first = rows[0];
-    const signature = first.status + '|' + first.assigned_role + '|' + rows.length + '|' + (first.staff_typing_at||'');
-    if(signature === lastRenderSignature) return; // nothing actually changed — skip re-render entirely
-    lastRenderSignature = signature;
-
-    const statusLabel = {new:'Waiting to be reviewed', triaged:'Being reviewed', pending_counsellor:'Finding you a counsellor', assigned:'Assigned', in_progress:'In progress', resolved:'Resolved', closed:'Closed'}[first.status] || first.status;
-    const roleLabel = first.assigned_role === 'counsellor' ? 'Speaking with a counsellor' : first.assigned_role === 'volunteer' ? 'Speaking with a volunteer' : 'Waiting for a volunteer';
-    document.getElementById('chatStatus').innerHTML =
-      `<span>${roleLabel}</span><span>${statusLabel}</span>`;
-
-    // A closed/resolved conversation shouldn't silently keep accepting
-    // messages nobody will ever read — hide the input entirely and say so
-    // plainly, rather than leaving her to type into a conversation nobody
-    // is watching anymore.
-    const isEnded = first.status === 'resolved' || first.status === 'closed';
-    document.getElementById('chatInputRow').style.display = isEnded ? 'none' : 'flex';
-    document.getElementById('chatEndedNote').classList.toggle('active', isEnded);
-    if(isEnded){
-      document.getElementById('typingIndicator').classList.remove('active');
-    } else {
-      const typingRecently = first.staff_typing_at && (Date.now() - new Date(first.staff_typing_at).getTime()) < 8000;
-      document.getElementById('typingIndicator').classList.toggle('active', !!typingRecently);
-    }
-
-    const container = document.getElementById('chatMessages');
-    const wasNearBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 60;
-    // A brand new conversation has no real messages yet — get_conversation
-    // still returns one row so the status/assignment info comes through,
-    // but its message fields are all null. Filter that placeholder out
-    // rather than rendering an empty bubble for it.
-    container.innerHTML = rows.filter(m => m.message_id).map(m => {
-      if(m.sender_type === 'system'){
-        return `<div class="msg msg-system">${escapeHtml(m.body)}</div>`;
-      }
-      const isSeeker = m.sender_type === 'seeker';
-      const inner = m.audio_path
-        ? `<div class="voice-msg"><audio controls preload="none" data-audio-path="${escapeHtml(m.audio_path)}"></audio></div>`
-        : escapeHtml(m.body);
-      return `<div class="msg ${isSeeker ? 'msg-seeker' : 'msg-staff'}">
-        ${!isSeeker ? `<span class="msg-from">${m.sender_type === 'counsellor' ? 'Counsellor' : 'Volunteer'}</span>` : ''}
-        ${inner}
-      </div>`;
-    }).join('');
-    if(wasNearBottom) container.scrollTop = container.scrollHeight;
-    loadVoiceMessageUrls(container);
-  }
-
-  // Bucket is private, so playback needs a signed URL rather than a plain
-  // src — generated lazily per render, scoped to whichever messages are
-  // actually voice notes.
-  async function loadVoiceMessageUrls(container){
-    const players = container.querySelectorAll('audio[data-audio-path]');
-    for(const el of players){
-      const path = el.dataset.audioPath;
-      try{
-        const { data, error } = await sb.storage.from('voice-notes').createSignedUrl(path, 3600);
-        if(!error && data){
-          el.src = data.signedUrl;
-          fixAudioDuration(el);
-        }
-      }catch(e){ console.error('Could not load voice message', e); }
-    }
-  }
-
-  // Chrome bug: audio recorded via MediaRecorder often has no real duration
-  // baked into the file (shows as Infinity/NaN), which is why playback can
-  // look fine one time and stop partway or show 0:00/0:00 another — the
-  // player doesn't actually know where the file ends. Seeking near the end
-  // once forces it to properly parse the whole stream; after that, normal
-  // playback/duration/seeking all work correctly.
-  function fixAudioDuration(audioEl){
-    const onLoaded = () => {
-      if(audioEl.duration === Infinity || isNaN(audioEl.duration)){
-        audioEl.currentTime = 1e101;
-        const onTimeUpdate = () => {
-          audioEl.currentTime = 0;
-          audioEl.removeEventListener('timeupdate', onTimeUpdate);
-        };
-        audioEl.addEventListener('timeupdate', onTimeUpdate);
-      }
-      audioEl.removeEventListener('loadedmetadata', onLoaded);
-    };
-    audioEl.addEventListener('loadedmetadata', onLoaded);
-  }
-
-  function escapeHtml(str){
-    const div = document.createElement('div');
-    div.textContent = str;
-    return div.innerHTML;
-  }
-
-  // Debounced — only pings the DB at most once every 3s while she's
-  // actively typing. Actually sending clears this immediately (in
-  // send_message_as_seeker itself), rather than waiting for it to go
-  // stale, which used to leave the indicator lingering on staff's side.
-  let lastSeekerTypingPing = 0;
-  function pingSeekerTyping(){
-    const now = Date.now();
-    if(now - lastSeekerTypingPing < 3000) return;
-    lastSeekerTypingPing = now;
-    sb.rpc('ping_seeker_typing', { p_access_code: currentAccessCode }).then(()=>{}, ()=>{});
-  }
-
-  async function sendChatMessage(){
-    const btn = document.getElementById('chatSendBtn');
-    if(btn && btn.disabled) return; // already sending — ignore a rapid second click/Enter
-
-    // If a voice note is recorded and waiting, Send sends that — not the (empty) textarea.
-    if(pendingVoiceBlob){
-      if(btn){ btn.disabled = true; btn.textContent = 'Uploading…'; }
-      const ok = await uploadAndSendVoiceMessage(pendingVoiceBlob, pendingVoiceMimeType);
-      if(btn){ btn.disabled = false; btn.textContent = 'Send'; }
-      // Only clear the recording once it's actually been sent — a failed
-      // upload used to wipe it anyway, forcing a full re-record on top of
-      // whatever just went wrong.
-      if(ok) clearPendingVoice();
-      return;
-    }
-    const input = document.getElementById('chatInput');
-    const text = input.value.trim();
-    if(!text) return;
-    input.value = '';
-    if(btn){ btn.disabled = true; btn.textContent = 'Sending…'; }
-    try{
-      const { data, error } = await sb.rpc('send_message_as_seeker', { p_access_code: currentAccessCode, p_body: text });
-      if(error) throw error;
-      if(!data){
-        input.value = text;
-        showToast('Could not send — your message has been restored, please try again');
-        return;
-      }
-      // optimistic append; realtime subscription will also catch staff replies
-      const container = document.getElementById('chatMessages');
-      container.insertAdjacentHTML('beforeend', `<div class="msg msg-seeker">${escapeHtml(text)}</div>`);
-      container.scrollTop = container.scrollHeight;
-    }catch(e){
-      console.error(e);
-      // Restore what she typed rather than losing it — a failed send
-      // shouldn't cost her having to write it all again.
-      input.value = text;
-      showToast('Could not send — your message has been restored, please try again');
-    }finally{
-      if(btn){ btn.disabled = false; btn.textContent = 'Send'; }
-    }
-  }
-
-  let pollInterval = null;
-
-  // ================= VOICE RECORDING =================
-  // Three states: idle -> recording -> ready-to-send (blob captured, waiting
-  // on the Send button) -> idle again (sent or discarded). The mic button
-  // only ever starts/stops recording — it never sends anything itself.
-  let mediaRecorder = null;
-  let audioChunks = [];
-  let recordingStartTime = null;
-  let recordingTimerInterval = null;
-  let recordingCancelled = false;
-  let pendingVoiceBlob = null;
-  let pendingVoiceMimeType = null;
-  const MAX_RECORDING_SECONDS = 180; // 3 minutes — long enough to say what she needs to, short enough to stay a quick upload
-
-  async function toggleRecording(){
-    if(pendingVoiceBlob) return; // a recording is already waiting to be sent or discarded
-    if(mediaRecorder && mediaRecorder.state === 'recording'){
-      stopRecording();
-    } else {
-      startRecording();
-    }
-  }
-
-  async function startRecording(){
-    try{
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mimeType = MediaRecorder.isTypeSupported('audio/webm')
-        ? 'audio/webm'
-        : (MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '');
-      mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
-      audioChunks = [];
-      recordingCancelled = false;
-      mediaRecorder.ondataavailable = (e) => { if(e.data.size > 0) audioChunks.push(e.data); };
-      mediaRecorder.onstop = onRecordingStop;
-      mediaRecorder.start();
-      recordingStartTime = Date.now();
-      document.getElementById('micBtn').classList.add('recording');
-      document.getElementById('micBtn').textContent = '⏹';
-      const indicator = document.getElementById('recordingIndicator');
-      indicator.classList.add('active');
-      const btn = document.getElementById('recordingIndicatorBtn');
-      btn.textContent = 'Cancel';
-      btn.onclick = cancelRecording;
-      updateRecordingTimer();
-      recordingTimerInterval = setInterval(updateRecordingTimer, 500);
-    }catch(e){
-      console.error('Microphone access failed', e);
-      showToast('Could not access your microphone — check your browser/site permissions');
-    }
-  }
-
-  function updateRecordingTimer(){
-    const secs = Math.floor((Date.now() - recordingStartTime) / 1000);
-    const m = Math.floor(secs / 60);
-    const s = (secs % 60).toString().padStart(2, '0');
-    document.getElementById('recordingIndicatorText').textContent = `● Recording… ${m}:${s}`;
-    if(secs >= MAX_RECORDING_SECONDS){
-      showToast('Reached the 3 minute limit — stopping the recording');
-      stopRecording();
-    }
-  }
-
-  function cancelRecording(){
-    recordingCancelled = true;
-    if(mediaRecorder && mediaRecorder.state === 'recording'){
-      mediaRecorder.stop();
-      mediaRecorder.stream.getTracks().forEach(t => t.stop());
-    }
-    clearInterval(recordingTimerInterval);
-    document.getElementById('micBtn').classList.remove('recording');
-    document.getElementById('micBtn').textContent = '🎤';
-    document.getElementById('recordingIndicator').classList.remove('active');
-  }
-
-  // Stops recording only — captures the clip and moves to "ready to send",
-  // it does NOT upload/send anything. That happens when Send is pressed.
-  function stopRecording(){
-    if(mediaRecorder && mediaRecorder.state === 'recording'){
-      mediaRecorder.stop();
-      mediaRecorder.stream.getTracks().forEach(t => t.stop());
-    }
-    clearInterval(recordingTimerInterval);
-    document.getElementById('micBtn').classList.remove('recording');
-    document.getElementById('micBtn').textContent = '🎤';
-  }
-
-  function onRecordingStop(){
-    if(recordingCancelled){
-      recordingCancelled = false;
-      document.getElementById('recordingIndicator').classList.remove('active');
-      return;
-    }
-    if(!audioChunks.length){
-      document.getElementById('recordingIndicator').classList.remove('active');
-      return;
-    }
-    const mimeType = mediaRecorder.mimeType || 'audio/webm';
-    pendingVoiceBlob = new Blob(audioChunks, { type: mimeType });
-    pendingVoiceMimeType = mimeType;
-
-    // Show the "ready to send" state — indicator stays visible, but now
-    // offers Discard instead of Cancel, and tells her to hit Send.
-    const secs = Math.floor((Date.now() - recordingStartTime) / 1000);
-    const m = Math.floor(secs / 60);
-    const s = (secs % 60).toString().padStart(2, '0');
-    document.getElementById('recordingIndicatorText').textContent = `🎙 Voice message ready (${m}:${s}) — press Send`;
-    const btn = document.getElementById('recordingIndicatorBtn');
-    btn.textContent = 'Discard';
-    btn.onclick = clearPendingVoice;
-    document.getElementById('micBtn').disabled = true;
-  }
-
-  function clearPendingVoice(){
-    pendingVoiceBlob = null;
-    pendingVoiceMimeType = null;
-    document.getElementById('recordingIndicator').classList.remove('active');
-    document.getElementById('micBtn').disabled = false;
-  }
-
-  async function uploadAndSendVoiceMessage(blob, mimeType){
-    try{
-      // Cover more than just webm/mp4 — if the browser handed us something
-      // else entirely (rare, but possible), save it with a matching
-      // extension instead of silently mislabeling it as .webm.
-      let ext = 'webm';
-      if(mimeType.includes('mp4') || mimeType.includes('m4a')) ext = 'm4a';
-      else if(mimeType.includes('ogg')) ext = 'ogg';
-      else if(mimeType.includes('wav')) ext = 'wav';
-      else if(mimeType.includes('webm')) ext = 'webm';
-      const path = `${currentAccessCode}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-      const { error: uploadError } = await sb.storage.from('voice-notes').upload(path, blob, { contentType: mimeType });
-      if(uploadError) throw uploadError;
-      const { data, error } = await sb.rpc('send_voice_message_as_seeker', { p_access_code: currentAccessCode, p_storage_path: path });
-      if(error) throw error;
-      if(data === false){ showToast('Could not send voice message — please try again'); return false; }
-      const { data: fresh, error: fetchErr } = await sb.rpc('get_conversation', { p_access_code: currentAccessCode });
-      if(!fetchErr && fresh){ lastRenderSignature = ''; renderConversation(fresh); }
-      return true;
-    }catch(e){
-      console.error('Could not send voice message', e);
-      showToast('Could not send voice message: ' + (e.message || 'unknown error') + ' — your recording is still here, tap Send to try again');
-      return false;
-    }
-  }
-
-  function subscribeToNewMessages(){
-    // Note: Supabase Realtime respects Row Level Security, and the anonymous
-    // seeker has no RLS policy granting her SELECT on case_messages (only
-    // staff do, by design — her access is entirely through the security
-    // definer functions above). That means a Realtime subscription would
-    // not reliably deliver new messages to her. Polling is the honest,
-    // reliable choice here instead.
-    if(pollInterval) clearInterval(pollInterval);
-    pollInterval = setInterval(pollForNewMessages, 6000);
-  }
-
-  async function pollForNewMessages(){
-    try{
-      const { data, error } = await sb.rpc('get_conversation', { p_access_code: currentAccessCode });
-      if(error || !data) return;
-      renderConversation(data);
-    }catch(e){ /* silent — next poll will retry */ }
-  }
-
-  // A backgrounded tab (screen locked, switched apps) doesn't need to poll
-  // every 6s — pause while hidden, and catch up immediately (plus re-arm
-  // the interval) the moment it's visible again.
-  let chatPollPausedByVisibility = false;
-  document.addEventListener('visibilitychange', () => {
-    if(document.hidden){
-      if(pollInterval){ clearInterval(pollInterval); pollInterval = null; chatPollPausedByVisibility = true; }
-    }else if(chatPollPausedByVisibility){
-      chatPollPausedByVisibility = false;
-      pollForNewMessages();
-      if(!pollInterval) pollInterval = setInterval(pollForNewMessages, 6000);
-    }
-  });
-
-  function showToast(msg){
-    const t = document.getElementById('toast');
-    t.textContent = msg;
-    t.classList.add('show');
-    setTimeout(()=>t.classList.remove('show'), 2800);
-  }
-
-  // ================= AUTO-RESUME FROM A SAVED LINK =================
-  // If she arrived via a link saved from the "prefer a link" option above,
-  // #r=CODE is in the hash. Pick it up, resume straight into the
-  // conversation, and then strip it from the visible URL immediately —
-  // both so it doesn't sit in the address bar, and so re-sharing "this
-  // page" later (e.g. from a browser's own share-current-tab option)
-  // doesn't also hand over her access code.
-  (function autoResumeFromLink(){
-    const match = /(?:^|[?&#])r=([A-Z0-9]{4,12})/i.exec(location.hash);
-    if(!match) return;
-    const code = match[1].toUpperCase();
-    history.replaceState(null, '', location.pathname + location.search);
-    currentAccessCode = code;
-    loadAndEnterChat();
-  })();
 </script>
 </body>
 </html>

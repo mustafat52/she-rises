@@ -392,7 +392,7 @@
       <div class="uname" id="sideName">—</div>
     </div>
     <div id="awayToggleWrap" style="display:none; margin-bottom:14px;">
-      <label style="display:flex; align-items:center; gap:8px; color:#FFD9EC; font-size:0.85rem; cursor:pointer;" title="Pause new conversations from being assigned to you">
+      <label style="display:flex; align-items:center; gap:8px; color:#FFD9EC; font-size:0.85rem; cursor:pointer;" title="Pause new cases from being assigned to you">
         <input type="checkbox" id="awayToggle" onchange="toggleAway()"> Away
       </label>
     </div>
@@ -421,10 +421,10 @@
         <input type="text" id="convSearchInput" placeholder="Search by name or case ref…" oninput="renderConversationList()"
           style="width:100%; padding:9px 12px; border-radius:8px; border:1.5px solid rgba(196,0,87,0.2); font-size:0.85rem; margin-bottom:10px; flex-shrink:0; background:#fff;">
         <div class="filter-row" id="convFilterChips" style="display:none; margin-bottom:10px; flex-shrink:0;"></div>
-        <div class="conv-list" id="convList" style="flex:1;"><div class="loading-row">Loading conversations…</div></div>
+        <div class="conv-list" id="convList" style="flex:1;"><div class="loading-row">Loading cases…</div></div>
       </div>
       <div class="conv-thread" id="convThread">
-        <div class="conv-empty">Select a conversation from the left to view it.</div>
+        <div class="conv-empty">Select a case from the left to view it.</div>
       </div>
     </div>
   </main>
@@ -815,7 +815,7 @@
 
   function buildSideNav(){
     const nav = document.getElementById('sideNav');
-    const links = [{id:'conversations', label:'Conversations'}];
+    const links = [{id:'conversations', label:'My Cases'}];
     nav.innerHTML = links.map(l=>`<div class="side-link ${l.id===activeView?'active':''}" data-view="${l.id}" onclick="setView('${l.id}')">
       <span>${l.label}</span><span class="side-count" id="count-${l.id}">0</span>
     </div>`).join('');
@@ -833,7 +833,7 @@
     activeView = 'conversations'; activeTagFilter='All'; buildSideNav();
     if(convPollInterval){ clearInterval(convPollInterval); convPollInterval = null; }
     document.getElementById('convWrap').style.display = 'grid';
-    document.getElementById('viewTitle').textContent = 'Conversations';
+    document.getElementById('viewTitle').textContent = 'My Cases';
     document.getElementById('viewSub').textContent = 'Live chats with women who\'ve reached out — reply here.';
     updateCounts();
     loadConversations();
@@ -1001,7 +1001,7 @@
         btns.push(`<button class="act-btn primary" onclick="returnCase('${c.id}')">Return to ${escapeConvHtml(volunteerName(c.assigned_to))}</button>`);
       } else if(c.transferred_to && c.assigned_to === currentUser.id){
         // she's the original volunteer, currently view-only while the senior handles it
-        btns.push(`<span class="app-status-badge pending">Being handled by ${escapeConvHtml(volunteerName(c.transferred_to))} — you can view but not reply right now</span>`);
+        btns.push(`<span class="app-status-badge pending">Being handled by ${escapeConvHtml(volunteerName(c.transferred_to))} — you can view but not act right now</span>`);
       }
     }
     if(currentUser.role==='counsellor'){
@@ -1058,7 +1058,7 @@
       // that. 500 is generous headroom for a while; if the platform outgrows
       // it, this should become real pagination instead of a bigger number.
       const { data, error } = await sb.from('cases')
-        .select('*, case_messages(id, sender_type, body, audio_path, created_at), case_updates(id, note, created_at, author_id)')
+        .select('*, case_updates(id, note, created_at, author_id)')
         .eq('source', 'chat')
         .order('updated_at', { ascending:false })
         .limit(500);
@@ -1086,13 +1086,13 @@
       renderConversationList();
       if(activeConvCaseId){
         const still = conversations.find(c=>c.id===activeConvCaseId);
-        if(still){ renderConversationThread(still); updateSeekerTypingIndicator(still); }
+        if(still){ renderConversationThread(still); }
       }
       const badge = document.getElementById('count-conversations');
       if(badge) badge.textContent = conversations.filter(c=>c.status!=='resolved' && c.status!=='closed').length;
     }catch(e){
-      console.error('Could not load conversations', e);
-      document.getElementById('convList').innerHTML = `<div class="loading-row">Could not load conversations — ${escapeConvHtml((e && e.message) || 'unknown error')}</div>`;
+      console.error('Could not load cases', e);
+      document.getElementById('convList').innerHTML = `<div class="loading-row">Could not load cases — ${escapeConvHtml((e && e.message) || 'unknown error')}</div>`;
     }
     if(!convPollInterval){
       convPollInterval = setInterval(loadConversations, 8000);
@@ -1178,11 +1178,7 @@
     // was hovering a button in the list right as a poll landed, that DOM
     // node got replaced out from under the cursor.
     const searchVal = document.getElementById('convSearchInput')?.value || '';
-    const signature = convFilter + '|' + searchVal + '|' + activeConvCaseId + '|' + items.map(c => {
-      const msgs = c.case_messages || [];
-      const lastMsg = msgs.length ? msgs[msgs.length-1] : null;
-      return [c.id, c.status, msgs.length, lastMsg ? lastMsg.id : '', c.transferred_to||'', c.escalated_at||''].join(':');
-    }).join(',');
+    const signature = convFilter + '|' + searchVal + '|' + activeConvCaseId + '|' + items.map(c => [c.id, c.status, c.updated_at||'', c.assigned_counsellor||'', c.transferred_to||'', c.escalated_at||'', c.severity, c.seeker_name||'', c.alias||''].join(':')).join(',');
     if(signature === lastRenderedListSignature) return;
     lastRenderedListSignature = signature;
 
@@ -1193,10 +1189,8 @@
         preview = c.problem_category || c.escalation_note || '(no summary yet)';
         time = c.escalated_at ? timeAgo(new Date(c.escalated_at).getTime()) : '';
       } else {
-        const msgs = (c.case_messages||[]).slice().sort((a,b)=> new Date(a.created_at)-new Date(b.created_at));
-        const last = msgs[msgs.length-1];
-        preview = last ? last.body : '(no messages yet)';
-        time = last ? timeAgo(new Date(last.created_at).getTime()) : '';
+        preview = escapeConvHtml(c.problem_category || '(no problem selected)');
+        time = c.created_at ? timeAgo(new Date(c.created_at).getTime()) : '';
       }
       const isUnclaimed = isUnclaimed24h(c);
       return `<div class="conv-item ${c.id===activeConvCaseId?'active':''}" onclick="selectConversation('${c.id}')">
@@ -1214,7 +1208,7 @@
     activeConvCaseId = caseId;
     renderConversationList();
     const c = conversations.find(x=>x.id===caseId);
-    if(c){ renderConversationThread(c); updateSeekerTypingIndicator(c); }
+    if(c){ renderConversationThread(c); }
     const wrap = document.getElementById('convWrap');
     // Only push a history entry the moment we're actually opening the
     // thread (list -> thread), not on every subsequent click while already
@@ -1251,17 +1245,27 @@
     }
   });
 
-  // Runs every poll, independent of renderConversationThread's own
-  // rebuild guard — the whole point of that guard is to avoid tearing
-  // down and rebuilding the thread (which would kill any mid-playback
-  // <audio> element) just because something unrelated changed. Toggling
-  // one small, already-existing element's visibility here doesn't touch
-  // any of that, so it can update every poll cycle on its own.
-  function updateSeekerTypingIndicator(c){
-    const el = document.getElementById('seekerTypingNote');
-    if(!el || !c || activeConvCaseId !== c.id) return;
-    const recent = c.seeker_typing_at && (Date.now() - new Date(c.seeker_typing_at).getTime()) < 8000;
-    el.style.display = recent ? 'block' : 'none';
+  // ---------- case view (the conversation itself now happens on WhatsApp) ----------
+  let legacyMsgs = {};       // case id -> old in-site chat messages (read-only history)
+  let legacyLoading = {};
+  async function loadLegacyMessages(caseId){
+    if(legacyLoading[caseId]) return;
+    legacyLoading[caseId] = true;
+    try{
+      const { data } = await sb.from('case_messages').select('id, sender_type, body, audio_path, created_at')
+        .eq('case_id', caseId).order('created_at', { ascending: true });
+      legacyMsgs[caseId] = data || [];
+    }catch(e){ legacyMsgs[caseId] = []; }
+    const c = conversations.find(x => x.id === caseId);
+    if(c && activeConvCaseId === caseId && legacyMsgs[caseId].length){ delete renderedThreadSignatures[caseId]; renderConversationThread(c); }
+  }
+
+  function waDigits(p){ return String(p || '').replace(/\D/g, ''); }
+
+  function authorLabel(id){
+    if(id === currentUser.id) return 'You';
+    const n = (typeof volunteerName === 'function') ? volunteerName(id) : '';
+    return n || 'Staff';
   }
 
   function renderConversationThread(c){
@@ -1269,75 +1273,117 @@
       renderCounsellorCaseForm(c);
       return;
     }
-    const msgs = (c.case_messages||[]).slice().sort((a,b)=> new Date(a.created_at)-new Date(b.created_at));
+    if(!(c.id in legacyMsgs)) loadLegacyMessages(c.id);
+    const legacy = legacyMsgs[c.id] || [];
+    const notes = (c.case_updates || []).slice().sort((a,b)=> new Date(a.created_at) - new Date(b.created_at));
 
-    // Skip the rebuild entirely if nothing about this case actually changed
-    // since the last render — otherwise every 8s poll recreates every <audio>
-    // element in the thread, killing any voice note that's mid-playback.
     const threadSignature = [
-      c.status, c.transferred_to||'', c.assigned_counsellor||'', c.escalation_note||'',
-      msgs.length, msgs.length ? msgs[msgs.length-1].id : '', (c.case_updates||[]).length
+      c.status, c.transferred_to||'', c.assigned_counsellor||'', c.escalation_note||'', c.updated_at||'',
+      c.seeker_name||'', c.alias||'', c.seeker_phone||'', c.seeker_email||'', c.marital_status||'', c.seeker_location||'', c.its_number||'', c.problem_category||'', c.severity,
+      notes.length, notes.length ? notes[notes.length-1].id : '', legacy.length
     ].join('|');
     if(lastRenderedThreadCaseId === c.id && renderedThreadSignatures[c.id] === threadSignature) return;
     renderedThreadSignatures[c.id] = threadSignature;
     lastRenderedThreadCaseId = c.id;
 
+    // keep a half-written note if a poll rebuilds the panel
+    const draftEl = document.getElementById('caseNoteInput');
+    const draft = (draftEl && draftEl.dataset.caseId === c.id) ? draftEl.value : '';
+
     const isOwnerSide = currentUser.role==='volunteer' || currentUser.role==='super_volunteer' || currentUser.role==='admin';
-    // "View but not participate": once a case is transferred, only the current
-    // handler (the super_volunteer it went to, or back to assigned_to once
-    // returned) may actually send — everyone else on the owner side can still
-    // see the thread live, just not type in it. Admins are never restricted.
     const currentHandlerId = c.transferred_to || c.assigned_to;
     const isCurrentHandler = currentUser.role==='admin' || currentHandlerId===currentUser.id;
-    const isMyCounsellorCase = currentUser.role==='counsellor' && c.assigned_counsellor===currentUser.id;
-    const canReply = (isOwnerSide && isCurrentHandler) || isMyCounsellorCase;
+    const isMyCounsellorCase = false;
     const statusLabel = STATUS_LABELS[c.status] || c.status;
-    const intakeLine = [c.seeker_name, c.gender, c.seeker_location, c.its_number ? `ITS ${c.its_number}` : '', c.problem_category].filter(Boolean).join(' · ');
+    const title = (c.alias && c.alias!=='Anonymous conversation' && c.alias!==c.seeker_name) ? c.alias : (c.seeker_name || c.case_ref);
+    const digits = waDigits(c.seeker_phone);
+    const sevLabel = c.severity === 'crisis' ? 'Crisis' : c.severity === 'high' ? 'High' : 'Standard';
+    const row = (k, v) => v ? `<div style="display:flex; gap:10px; padding:5px 0; font-size:0.88rem;"><span style="width:92px; flex-shrink:0; color:var(--ink-soft);">${k}</span><span style="min-width:0; word-break:break-word;">${v}</span></div>` : '';
 
     document.getElementById('convThread').innerHTML = `
       <div class="conv-thread-head">
-        <button type="button" class="mobile-back-btn" onclick="closeThread()" style="border:none; background:none; color:var(--rose-deep); font-weight:700; font-size:0.9rem; padding:0 0 10px; cursor:pointer; align-items:center; gap:6px;">← Back to conversations</button>
-        <h3>${(c.alias && c.alias!=='Anonymous conversation' && c.alias!==c.seeker_name) ? c.alias : (c.seeker_name || 'Anonymous conversation')} <button class="rename-btn" onclick="openRenameModal('${c.id}')" title="Rename">✎</button> <span class="mono" style="font-weight:400; color:var(--ink-soft); font-size:0.8rem;">· ${c.case_ref} · ${statusLabel}</span></h3>
-        ${intakeLine ? `<div class="sub" style="margin-top:2px; font-size:0.82rem; color:var(--ink-soft);">${intakeLine}</div>` : ''}
-        <div id="seekerTypingNote" style="display:none; font-size:0.8rem; color:var(--ink-soft); font-style:italic; margin-top:4px;">● ● ● she's typing…</div>
+        <button type="button" class="mobile-back-btn" onclick="closeThread()" style="border:none; background:none; color:var(--rose-deep); font-weight:700; font-size:0.9rem; padding:0 0 10px; cursor:pointer; align-items:center; gap:6px;">← Back to cases</button>
+        <h3>${escapeConvHtml(title)} <button class="rename-btn" onclick="openRenameModal('${c.id}')" title="Edit details">✎</button> <span class="mono" style="font-weight:400; color:var(--ink-soft); font-size:0.8rem;">· ${c.case_ref} · ${statusLabel}</span></h3>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
           ${renderThreadActions(c, isOwnerSide, isMyCounsellorCase, isCurrentHandler)}
         </div>
       </div>
       ${renderRequestPanel(c, isOwnerSide)}
-      <div class="conv-thread-messages" id="convMessages">
-        ${msgs.map(m=>{
-          if(m.sender_type === 'system'){
-            return `<div class="conv-msg" style="align-self:center; background:var(--gold-soft); color:var(--rose-deep-dark); font-weight:600; border-radius:99px; text-align:center;">${escapeConvHtml(m.body)}</div>`;
-          }
-          const isSeeker = m.sender_type === 'seeker';
-          const inner = m.audio_path
-            ? `<audio controls preload="none" data-audio-path="${escapeConvHtml(m.audio_path)}" style="height:36px; max-width:220px; display:block;"></audio>`
-            : escapeConvHtml(m.body);
-          return `<div class="conv-msg ${isSeeker?'conv-msg-seeker':'conv-msg-staff'}">
-            ${!isSeeker ? `<span class="conv-msg-from">${m.sender_type}</span>` : ''}
-            ${inner}
-          </div>`;
-        }).join('')}
+      <div class="conv-thread-messages" id="convMessages" style="gap:16px;">
+        <div style="background:#fff; border:1px solid rgba(196,0,87,0.12); border-radius:12px; padding:14px 16px;">
+          <div style="font-weight:700; color:var(--rose-deep); margin-bottom:6px;">Her details</div>
+          ${row('Name', escapeConvHtml(c.seeker_name || ''))}
+          ${row('Phone', digits ? `<a href="tel:+${digits}" style="color:var(--rose-deep);">${escapeConvHtml(c.seeker_phone)}</a>` : '')}
+          ${row('Email', c.seeker_email ? `<a href="mailto:${escapeConvHtml(c.seeker_email)}" style="color:var(--rose-deep);">${escapeConvHtml(c.seeker_email)}</a>` : '')}
+          ${row('Marital status', escapeConvHtml(c.marital_status || ''))}
+          ${row('Place', escapeConvHtml(c.seeker_location || ''))}
+          ${row('ITS', escapeConvHtml(c.its_number || ''))}
+          ${row('Problem', escapeConvHtml(c.problem_category || ''))}
+          ${row('Urgency', sevLabel)}
+          ${row('Opened', c.created_at ? new Date(c.created_at).toLocaleString() : '')}
+          ${digits ? `<a class="act-btn primary" style="display:inline-block; margin-top:10px; text-decoration:none;" target="_blank" rel="noopener" href="https://wa.me/${digits}">Message her on WhatsApp</a>` : ''}
+        </div>
+        <div>
+          <div style="font-weight:700; color:var(--rose-deep); margin-bottom:6px;">Notes</div>
+          ${notes.length ? notes.map(n => `
+            <div style="background:var(--ivory-deep); border-radius:10px; padding:10px 12px; margin-bottom:8px; font-size:0.9rem; line-height:1.5;">
+              <div style="font-size:0.72rem; color:var(--ink-soft); margin-bottom:3px;">${escapeConvHtml(authorLabel(n.author_id))} · ${new Date(n.created_at).toLocaleString()}</div>
+              <div style="white-space:pre-wrap;">${escapeConvHtml(n.note)}</div>
+            </div>`).join('') : '<div style="font-size:0.85rem; color:var(--ink-soft); margin-bottom:8px;">No notes yet. Write down what you discuss on WhatsApp.</div>'}
+          ${isOwnerSide && isCurrentHandler ? `
+          <textarea id="caseNoteInput" data-case-id="${c.id}" rows="3" placeholder="Add a note…" style="width:100%; padding:10px 12px; border-radius:10px; border:1.5px solid rgba(196,0,87,0.2); font-family:inherit; font-size:0.9rem;"></textarea>
+          <button id="caseNoteBtn" class="act-btn primary" style="margin-top:8px;" onclick="addCaseNote('${c.id}')">Save note</button>` : ''}
+        </div>
+        ${legacy.length ? `
+        <details>
+          <summary style="cursor:pointer; font-weight:700; color:var(--ink-soft);">Earlier chat on the website (read-only)</summary>
+          <div style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">
+            ${legacy.map(m => {
+              if(m.sender_type === 'system') return `<div class="conv-msg" style="align-self:center; background:var(--gold-soft); color:var(--rose-deep-dark); font-weight:600; border-radius:99px;">${escapeConvHtml(m.body)}</div>`;
+              const isSeeker = m.sender_type === 'seeker';
+              const inner = m.audio_path ? `<audio controls preload="none" data-audio-path="${escapeConvHtml(m.audio_path)}" style="height:36px; max-width:220px; display:block;"></audio>` : escapeConvHtml(m.body);
+              return `<div class="conv-msg ${isSeeker?'conv-msg-seeker':'conv-msg-staff'}">${!isSeeker ? `<span class="conv-msg-from">${m.sender_type}</span>` : ''}${inner}</div>`;
+            }).join('')}
+          </div>
+        </details>` : ''}
       </div>
-      ${canReply ? `
-      <div class="conv-thread-input">
-        <textarea id="convReplyInput" rows="1" placeholder="Type a reply…" oninput="pingTyping('${c.id}')" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); sendConvReply('${c.id}');}"></textarea>
-        <button id="convSendBtn" onclick="sendConvReply('${c.id}')">Send</button>
-      </div>` : ''}
     `;
+    const ni = document.getElementById('caseNoteInput');
+    if(ni && draft) ni.value = draft;
     const msgBox = document.getElementById('convMessages');
-    if(msgBox) msgBox.scrollTop = msgBox.scrollHeight;
-    if(msgBox) loadVoiceMessageUrls(msgBox);
+    if(msgBox && legacy.length) loadVoiceMessageUrls(msgBox);
   }
 
-  // ---------- transfer modal: pick which senior volunteer to hand this case to ----------
+  async function addCaseNote(caseId){
+    const input = document.getElementById('caseNoteInput');
+    const btn = document.getElementById('caseNoteBtn');
+    if(!input || (btn && btn.disabled)) return;
+    const text = input.value.trim();
+    if(!text){ showToast('Please write a note first'); return; }
+    if(btn){ btn.disabled = true; btn.textContent = 'Saving…'; }
+    try{
+      // Notes never change the case status — escalation depends on it staying "new".
+      const { error } = await sb.from('case_updates').insert({ case_id: caseId, author_id: currentUser.id, note: text });
+      if(error) throw error;
+      await sb.from('cases').update({ updated_at: new Date().toISOString() }).eq('id', caseId);
+      input.value = '';
+      showToast('Note saved');
+    }catch(e){
+      console.error(e);
+      showToast('Could not save note: ' + ((e && e.message) || 'unknown error'));
+      if(btn){ btn.disabled = false; btn.textContent = 'Save note'; }
+      return;
+    }
+    await loadConversations();
+  }
+
+    // ---------- transfer modal: pick which senior volunteer to hand this case to ----------
   function openTransferModal(caseId){
     editingCaseId = caseId;
     const availableLeads = volunteerList.filter(v => v.role === 'super_volunteer' && v.id !== currentUser.id);
     document.getElementById('modalContent').innerHTML = `
       <h2>Transfer to a senior volunteer</h2>
-      <p class="sub">She'll get full access to reply. You'll still be able to see the conversation live, but won't be able to send messages until she hands it back. The seeker won't see anything change.</p>
+      <p class="sub">She'll become the person who messages her on WhatsApp and can add notes and close the case. You can still see it here, but can't act on it until she hands it back. Please let her know on WhatsApp too.</p>
       <div class="field"><label>Senior volunteer</label>
         <select id="f_transfer_lead">
           <option value="">— Choose —</option>
@@ -1382,46 +1428,6 @@
       ? 'Open for over 24 hours — no counsellor has taken it yet. Use "Assign a Counsellor" above to place it directly.'
       : 'Listed for counsellors — any counsellor can take this case up directly. No action needed from you unless it goes unclaimed past 24 hours.';
     return `<div style="padding:10px 20px; border-bottom:1px solid rgba(196,0,87,0.1); background:var(--ivory-deep); font-size:0.85rem; color:var(--ink-soft);">${label}</div>`;
-  }
-
-  // Debounced — only pings the DB at most once every 3s while she's
-  // actively typing, rather than on every keystroke. The seeker's page
-  // reads this as "recent enough to still count as typing" for about 8s,
-  // so it naturally clears itself once typing actually stops.
-  let lastTypingPing = 0;
-  function pingTyping(caseId){
-    const now = Date.now();
-    if(now - lastTypingPing < 3000) return;
-    lastTypingPing = now;
-    sb.from('cases').update({ staff_typing_at: new Date().toISOString() }).eq('id', caseId).then(()=>{}, ()=>{});
-  }
-
-  async function sendConvReply(caseId){
-    const input = document.getElementById('convReplyInput');
-    const btn = document.getElementById('convSendBtn');
-    if(btn && btn.disabled) return; // already sending — ignore a rapid second click/Enter
-    const text = input.value.trim();
-    if(!text) return;
-    input.value = '';
-    if(btn){ btn.disabled = true; btn.textContent = 'Sending…'; }
-    const senderType = currentUser.role === 'counsellor' ? 'counsellor' : 'volunteer';
-    try{
-      const { error } = await sb.from('case_messages').insert({
-        case_id: caseId, sender_type: senderType, sender_id: currentUser.id, body: text
-      });
-      if(error) throw error;
-      await sb.from('cases').update({ updated_at: new Date().toISOString(), staff_typing_at: null }).eq('id', caseId);
-    }catch(e){
-      console.error(e);
-      // Restore what she typed rather than losing it — a failed send
-      // shouldn't cost her having to retype the whole message.
-      input.value = text;
-      showToast('Could not send — your message has been restored, please try again');
-      if(btn){ btn.disabled = false; btn.textContent = 'Send'; }
-      return;
-    }
-    if(btn){ btn.disabled = false; btn.textContent = 'Send'; }
-    await loadConversations();
   }
 
   // ---------- escalate: volunteer confirms consent, fills the handoff form ----------
@@ -1555,7 +1561,7 @@
     try{
       const { error } = await sb.from('profiles').update({ is_away: away }).eq('id', currentUser.id);
       if(error) throw error;
-      showToast(away ? "You're marked away — no new conversations will be assigned to you" : "You're back — new conversations can be assigned to you");
+      showToast(away ? "You're marked away — no new cases will be assigned to you" : "You're back — new cases can be assigned to you");
     }catch(e){ console.error(e); showToast('Could not update status'); }
   }
 

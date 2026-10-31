@@ -1759,3 +1759,137 @@ $$ language sql stable security definer;
 -- profile — that case has deactivated_at still null. Only api/set-user-active.js
 -- sets/clears this.
 alter table profiles add column if not exists deactivated_at timestamptz;
+-- ============================================================================
+-- ==========  9. WHATSAPP INTERIM — 3 VOLUNTEER NUMBERS, ROUND-ROBIN  ========
+-- ============================================================================
+-- Run from this banner to the end in the Supabase SQL editor. Idempotent.
+--
+-- Until the official Meta helpline number exists, a woman who submits the
+-- intake form is sent to WhatsApp (wa.me link) to ONE of three volunteers'
+-- personal numbers, chosen by the same least-open-cases rule as before
+-- (tie-break: whoever was assigned a case longest ago = true rotation).
+-- The organization has accepted that this exposes those numbers.
+--
+-- !! EDIT THE NAME LIST BELOW if the profiles' full_name values differ. The
+-- !! block raises an error (and changes nothing) unless each first name
+-- !! matches exactly ONE active volunteer/senior-volunteer profile.
+-- ============================================================================
+
+alter table profiles add column if not exists whatsapp_number text;       -- digits only, with country code
+alter table cases    add column if not exists seeker_consent_at timestamptz;
+alter table cases    add column if not exists seeker_email text;
+alter table cases    add column if not exists marital_status text;
+
+do $$
+declare
+  rec record;
+  n int;
+begin
+  for rec in
+    select * from (values
+      ('Zainab',  '917039055965'),
+      ('Nafeesa', '917506210671'),
+      ('Naquiyah','447341001992')
+    ) as t(first_name, wa)
+  loop
+    select count(*) into n from profiles
+      where role in ('volunteer','super_volunteer') and full_name ilike rec.first_name || '%';
+    if n <> 1 then
+      raise exception 'Expected exactly 1 volunteer profile starting with "%", found %. Edit the list in section 9.', rec.first_name, n;
+    end if;
+    update profiles set whatsapp_number = rec.wa
+      where role in ('volunteer','super_volunteer') and full_name ilike rec.first_name || '%';
+  end loop;
+end $$;
+
+-- ---------- intake + assignment, returns the assigned volunteer's number ----------
+drop function if exists start_whatsapp_case(text,text,text,text,text,boolean);
+
+create or replace function start_whatsapp_case(
+  p_name text,
+  p_its_number text,
+  p_phone text,
+  p_email text,
+  p_marital_status text,
+  p_location text,
+  p_problem_category text,
+  p_consent boolean
+)
+returns table(out_case_ref text, out_volunteer_first_name text, out_wa_number text) as $$
+declare
+  v_assignee uuid;
+  v_first text;
+  v_wa text;
+  v_case_ref text;
+  v_sev case_severity := 'standard';
+begin
+  if p_consent is not true then raise exception 'Consent is required'; end if;
+  if coalesce(trim(p_name),'') = '' or length(p_name) > 80 then raise exception 'Invalid name'; end if;
+  if p_phone is null or p_phone !~ '^\+[0-9]{8,15}$' then raise exception 'Invalid phone number'; end if;
+  if coalesce(trim(p_problem_category),'') = '' or length(p_problem_category) > 600 then raise exception 'Invalid problem'; end if;
+  if coalesce(trim(p_its_number),'') = '' or length(p_its_number) > 20 then raise exception 'Invalid ITS number'; end if;
+  if p_email is null or p_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or length(p_email) > 120 then raise exception 'Invalid email'; end if;
+  if p_marital_status not in ('Single','Married','Divorced','Separated','Widowed') then raise exception 'Invalid marital status'; end if;
+  if coalesce(trim(p_location),'') = '' or length(p_location) > 120 then raise exception 'Invalid place'; end if;
+
+  if p_problem_category ilike '%Suicidal Thoughts%' or p_problem_category ilike '%Abuse or Safety Concerns%' then
+    v_sev := 'high';
+  end if;
+
+  -- Preferred: not away, has a number; fewest open cases, then longest since last assignment.
+  select p.id, split_part(p.full_name,' ',1), p.whatsapp_number
+    into v_assignee, v_first, v_wa
+  from profiles p
+  where p.role in ('volunteer','super_volunteer')
+    and p.is_active = true and p.is_away = false
+    and p.whatsapp_number is not null
+  order by
+    (select count(*) from cases c where c.assigned_to = p.id and c.status not in ('resolved','closed')) asc,
+    coalesce((select max(c.created_at) from cases c where c.assigned_to = p.id), 'epoch'::timestamptz) asc
+  for update of p skip locked
+  limit 1;
+
+  -- Fallback: everyone with a number is away or locked — still connect her rather than turn her away.
+  if v_assignee is null then
+    select p.id, split_part(p.full_name,' ',1), p.whatsapp_number
+      into v_assignee, v_first, v_wa
+    from profiles p
+    where p.role in ('volunteer','super_volunteer')
+      and p.is_active = true and p.whatsapp_number is not null
+    order by p.is_away asc,
+      (select count(*) from cases c where c.assigned_to = p.id and c.status not in ('resolved','closed')) asc,
+      coalesce((select max(c.created_at) from cases c where c.assigned_to = p.id), 'epoch'::timestamptz) asc
+    limit 1;
+  end if;
+
+  if v_assignee is null then
+    return query select null::text, null::text, null::text;   -- nobody available: no case created
+    return;
+  end if;
+
+  insert into cases (
+    alias, note, source, status, severity, assigned_to, access_code, problem_category,
+    seeker_name, seeker_phone, seeker_email, marital_status, seeker_location, its_number, seeker_consent_at
+  )
+  values (
+    trim(p_name), p_problem_category, 'chat', 'new', v_sev, v_assignee, null, p_problem_category,
+    trim(p_name), p_phone, trim(p_email), p_marital_status, trim(p_location), trim(p_its_number), now()
+  )
+  returning case_ref into v_case_ref;
+
+  return query select v_case_ref, v_first, v_wa;
+end;
+$$ language plpgsql security definer;
+
+revoke all on function start_whatsapp_case(text,text,text,text,text,text,text,boolean) from public;
+grant execute on function start_whatsapp_case(text,text,text,text,text,text,text,boolean) to anon, authenticated;
+
+-- ---------- notes privacy fix ----------
+-- The counsellor screen promises her notes are private, but this policy let her
+-- read EVERY note on her case, including the volunteer's. Now: her own notes only.
+drop policy if exists "counsellor reads updates on own case" on case_updates;
+create policy "counsellor reads updates on own case" on case_updates
+  for select using (
+    author_id = auth.uid()
+    and exists (select 1 from cases c where c.id = case_updates.case_id and c.assigned_counsellor = auth.uid())
+  );
