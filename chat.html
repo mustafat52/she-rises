@@ -282,7 +282,6 @@
         </div>
         <input type="text" id="intakeProblemOther" placeholder="Please specify…" style="display:none; margin-top:10px;">
       </div>
-      <div id="emergencyBox" class="emergency">If you or someone else is in immediate danger, please call your local emergency number first (India: <b>112</b>; UK: <b>999</b>).</div>
       <label class="consent-row"><input type="checkbox" id="fConsent">
         <span>I agree that She Rises may save these details and share them with the volunteer (and, if needed, a counsellor) who helps me, and that our conversation will continue on WhatsApp, where my number will be visible to them.</span></label>
     </div>
@@ -343,12 +342,6 @@
       ? checked.map(c => `<span class="problem-chip">${c.value === 'Other' ? 'Other (Please Specify)' : c.value}</span>`).join('')
       : '<span class="problem-placeholder">Choose the closest fit</span>';
     document.getElementById('intakeProblemOther').style.display = checked.some(c => c.value === 'Other') ? 'block' : 'none';
-    const serious = checked.some(c => SERIOUS.includes(c.value));
-    const box = document.getElementById('emergencyBox');
-    box.classList.toggle('serious', serious);
-    box.innerHTML = serious
-      ? 'Your safety matters most. If you are in danger right now, please call your local emergency number first (India: <b>112</b>; UK: <b>999</b>). Your volunteer will also be told this is urgent.'
-      : 'If you or someone else is in immediate danger, please call your local emergency number first (India: <b>112</b>; UK: <b>999</b>).';
   }
 
   // 10 digits -> India (+91). "+" or "00" prefix -> international (8-15 digits). Otherwise null.
@@ -420,7 +413,7 @@
     const text = `Assalamu alaikum, my name is ${name}. My case reference is ${row.out_case_ref}.`;
     document.getElementById('refBox').textContent = row.out_case_ref;
     document.getElementById('handoffWho').textContent =
-      `You'll be talking with ${row.out_volunteer_first_name || 'a volunteer'} from She Rises. Tap the button below to open WhatsApp, then press send.`;
+      'A She Rises volunteer is ready to talk with you. Tap the button below to open WhatsApp, then press send.';
     document.getElementById('waBtn').href = 'https://wa.me/' + digits + '?text=' + encodeURIComponent(text);
     document.getElementById('manNum').textContent = '+' + digits;
     document.getElementById('manText').textContent = text;
