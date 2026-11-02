@@ -941,5 +941,26 @@
   window.addEventListener('DOMContentLoaded', initReveal);
 </script>
 
+<script>
+  // ===== HELPLINE PAUSE SWITCH =====
+  // true  = Reach Out / Helpline buttons are disabled and a "back soon" notice shows.
+  // false = everything works normally again. Nothing else was removed.
+  const HELPLINE_PAUSED = true;
+  if(HELPLINE_PAUSED){
+    const MSG = "We're working on our helpline and will be back soon.";
+    document.querySelectorAll('a[href="/chat"]').forEach(a => {
+      a.removeAttribute('href');
+      a.setAttribute('aria-disabled', 'true');
+      a.title = MSG;
+      a.style.opacity = '0.55';
+      a.style.cursor = 'not-allowed';
+      a.addEventListener('click', e => { e.preventDefault(); alert(MSG); });
+    });
+    const bar = document.createElement('div');
+    bar.textContent = MSG;
+    bar.style.cssText = 'background:#FFE0F0;color:#8F0040;text-align:center;padding:10px 16px;font:600 0.9rem Karla,sans-serif;';
+    document.body.insertBefore(bar, document.body.firstChild);
+  }
+</script>
 </body>
 </html>

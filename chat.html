@@ -297,6 +297,13 @@
     <div class="manual">Button not working? Open WhatsApp, message <b id="manNum"></b> and send:<br><b id="manText"></b></div>
   </div>
 
+  <!-- ===== PAUSED NOTICE ===== -->
+  <div id="paused" class="handoff">
+    <h2>We're working on it</h2>
+    <p>Our helpline is being improved and will be back soon. Thank you for your patience.</p>
+    <a class="wa-btn" href="/" style="background:var(--rose-deep);">Back to home</a>
+  </div>
+
   <!-- ===== NO ONE AVAILABLE ===== -->
   <div id="nobody" class="handoff">
     <h2>We couldn't connect you just now</h2>
@@ -317,6 +324,13 @@
     window.location.replace('https://www.google.com');
   }
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape') quickExit(); });
+
+  // ===== HELPLINE PAUSE SWITCH ===== true = form hidden, notice shown. false = normal.
+  const HELPLINE_PAUSED = true;
+  if(HELPLINE_PAUSED){
+    document.getElementById('starter').classList.remove('active');
+    const n = document.getElementById('paused'); if(n) n.classList.add('active');
+  }
 
   const sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
   const SERIOUS = ['Suicidal Thoughts', 'Abuse or Safety Concerns'];
