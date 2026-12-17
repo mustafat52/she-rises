@@ -333,6 +333,10 @@
   }
 
   const sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+
+  // Every seeker is sent to this WhatsApp number (country code + number, digits only).
+  // Set to '' to go back to automatic volunteer assignment.
+  const HELPLINE_WA_NUMBER = '919110732253';
   const SERIOUS = ['Suicidal Thoughts', 'Abuse or Safety Concerns'];
 
   function showToast(msg){
@@ -410,11 +414,12 @@
       if(error) throw error;
       const row = Array.isArray(data) ? data[0] : data;
       document.getElementById('starter').classList.remove('active');
-      if(!row || !row.out_wa_number){
+      const waNumber = HELPLINE_WA_NUMBER || (row && row.out_wa_number);
+      if(!waNumber){
         document.getElementById('nobody').classList.add('active');
         return;
       }
-      showHandoff(row, name);
+      showHandoff(row || {}, name, waNumber);
     }catch(e){
       console.error(e);
       showToast('Something went wrong — please try again');
@@ -422,10 +427,14 @@
     }
   }
 
-  function showHandoff(row, name){
-    const digits = String(row.out_wa_number).replace(/\D/g, '');
-    const text = `Assalamu alaikum, my name is ${name}. My case reference is ${row.out_case_ref}.`;
-    document.getElementById('refBox').textContent = row.out_case_ref;
+  function showHandoff(row, name, waNumber){
+    const digits = String(waNumber).replace(/\D/g, '');
+    const ref = row.out_case_ref || '';
+    const text = ref
+      ? `Assalamu alaikum, my name is ${name}. My case reference is ${ref}.`
+      : `Assalamu alaikum, my name is ${name}.`;
+    document.getElementById('refBox').textContent = ref;
+    document.getElementById('refBox').style.display = ref ? '' : 'none';
     document.getElementById('handoffWho').textContent =
       'A She Rises volunteer is ready to talk with you. Tap the button below to open WhatsApp, then press send.';
     document.getElementById('waBtn').href = 'https://wa.me/' + digits + '?text=' + encodeURIComponent(text);
