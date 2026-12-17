@@ -326,7 +326,7 @@
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape') quickExit(); });
 
   // ===== HELPLINE PAUSE SWITCH ===== true = form hidden, notice shown. false = normal.
-  const HELPLINE_PAUSED = true;
+  const HELPLINE_PAUSED = false;
   if(HELPLINE_PAUSED){
     document.getElementById('starter').classList.remove('active');
     const n = document.getElementById('paused'); if(n) n.classList.add('active');
